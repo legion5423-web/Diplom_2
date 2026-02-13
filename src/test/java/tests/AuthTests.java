@@ -1,23 +1,42 @@
 package tests;
 
+import api.AuthApi;
+import api.OrderApi;
 import io.qameta.allure.junit4.DisplayName;
+import io.restassured.RestAssured;
 import io.restassured.response.Response;
+import io.restassured.specification.RequestSpecification;
 import models.User;
+import org.junit.Before;
 import org.junit.Test;
 
 import static org.junit.Assert.assertTrue;
 
 public class AuthTests extends BaseTest {
 
+    private User existingUser;
+    private AuthApi authApi;
+    private OrderApi orderApi;
+
+    @Before
+    public void setUp() {
+        RequestSpecification requestSpec = RestAssured.given()
+                .baseUri("https://stellarburgers.education-services.ru/")
+                .header("Content-Type", "application/json");
+
+        // Создание API-клиентов
+        authApi = new AuthApi(requestSpec);
+        orderApi = new OrderApi(requestSpec);
+
+        // Создание пользователя
+        existingUser = new User("legion5423@gmail.com", "J7Y-Qct-kUR-kW6", "Test User");
+    }
+
     @Test
     @DisplayName("Вход под существующим пользователем")
     public void testLoginWithExistingUser() {
-        // Используем ваши данные
-        User existingUser = new User("legion5423@gmail.com", "J7Y-Qct-kUR-kW6", "Test User");
-
         Response response = authApi.login(existingUser);
 
-        // Выводим информацию для отладки
         System.out.println("=== Test: Login with existing user ===");
         System.out.println("Status code: " + response.statusCode());
         System.out.println("Response body: " + response.asString());
@@ -25,8 +44,7 @@ public class AuthTests extends BaseTest {
         System.out.println("=======================================");
 
         if (response.statusCode() == 200) {
-            assertTrue("Логин должен быть успешным",
-                    authApi.isLoginSuccessful(response));
+            assertTrue("Логин должен быть успешным", authApi.isLoginSuccessful(response));
         } else {
             System.out.println("Пользователь не найден или неверные данные");
         }
@@ -35,7 +53,11 @@ public class AuthTests extends BaseTest {
     @Test
     @DisplayName("Вход с неверным паролем")
     public void testLoginWithWrongPassword() {
-        User wrongUser = new User("legion5423@gmail.com", "wrongPassword", "Test User");
+        User wrongUser = new User(
+                existingUser.getEmail(),
+                "wrongPassword",
+                existingUser.getName()
+        );
 
         Response response = authApi.login(wrongUser);
 
@@ -45,8 +67,7 @@ public class AuthTests extends BaseTest {
         System.out.println("========================================");
 
         if (response.statusCode() == 401) {
-            assertTrue("Должна быть ошибка неверных учетных данных",
-                    authApi.isInvalidCredentialsError(response));
+            assertTrue("Должна быть ошибка неверных учётных данных", authApi.isInvalidCredentialsError(response));
         }
     }
 
@@ -67,7 +88,11 @@ public class AuthTests extends BaseTest {
     @Test
     @DisplayName("Вход с неверным email")
     public void testLoginWithWrongEmail() {
-        User wrongUser = new User("wrong_email@example.com", "J7Y-Qct-kUR-kW6", "Test User");
+        User wrongUser = new User(
+                "wrong_email@example.com",
+                existingUser.getPassword(),
+                existingUser.getName()
+        );
 
         Response response = authApi.login(wrongUser);
 
@@ -77,8 +102,7 @@ public class AuthTests extends BaseTest {
         System.out.println("=====================================");
 
         if (response.statusCode() == 401) {
-            assertTrue("Должна быть ошибка неверных учетных данных",
-                    authApi.isInvalidCredentialsError(response));
+            assertTrue("Должна быть ошибка неверных учётных данных", authApi.isInvalidCredentialsError(response));
         }
     }
 }
